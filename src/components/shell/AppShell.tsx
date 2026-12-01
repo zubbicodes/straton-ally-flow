@@ -29,6 +29,8 @@ import {
 
 const ChatSidebar = lazy(() => import('@/features/chat/components/ChatSidebar'));
 const ProjectsSidebar = lazy(() => import('@/features/projects/components/ProjectsSidebar'));
+const DriveSidebar = lazy(() => import('@/features/drive/components/DriveSidebar'));
+const UploadTray = lazy(() => import('@/features/drive/components/UploadTray'));
 
 const SIDEBAR_KEY = 'flow.sidebar.collapsed';
 const CHAT_LAYOUT_KEY = 'flow.chat.sidebar.layout';
@@ -209,9 +211,10 @@ export function AppShell() {
   const showSidebar = sections.length > 0 && !collapsed;
   const resizeChat = showSidebar && activeRail?.id === 'chat' && viewportWidth >= 768;
   const availableWidth = Math.max(1, viewportWidth - 56); // desktop rail
-  const chatDefaultSize = Math.min(38, Math.max(20, (300 / availableWidth) * 100));
-  const chatMinSize = Math.min(36, Math.max(16, (216 / availableWidth) * 100));
-  const chatMaxSize = Math.min(55, Math.max(38, (560 / availableWidth) * 100));
+  const chatMaxWidth = Math.min(560, availableWidth * 0.45);
+  const chatDefaultSize = (Math.min(300, chatMaxWidth) / availableWidth) * 100;
+  const chatMinSize = (216 / availableWidth) * 100;
+  const chatMaxSize = (chatMaxWidth / availableWidth) * 100;
 
   const sidebar = showSidebar ? (
     <aside className={cn(
@@ -234,6 +237,10 @@ export function AppShell() {
         ) : activeRail?.id === 'projects' ? (
           <Suspense fallback={null}>
             <ProjectsSidebar />
+          </Suspense>
+        ) : activeRail?.id === 'drive' ? (
+          <Suspense fallback={null}>
+            <DriveSidebar />
           </Suspense>
         ) : (
           <SidebarLinks sections={sections} />
@@ -299,10 +306,23 @@ export function AppShell() {
 
       {resizeChat ? (
         <ResizablePanelGroup direction="horizontal" autoSaveId={`${CHAT_LAYOUT_KEY}.${user.id}`} className="min-w-0 flex-1">
-          <ResizablePanel ref={chatSidebarRef} id="chat-sidebar" order={1} defaultSize={chatDefaultSize} minSize={chatMinSize} maxSize={chatMaxSize}>
+          <ResizablePanel
+            ref={chatSidebarRef}
+            id="chat-sidebar"
+            order={1}
+            defaultSize={chatDefaultSize}
+            minSize={chatMinSize}
+            maxSize={chatMaxSize}
+          >
             {sidebar}
           </ResizablePanel>
-          <ResizableHandle withHandle aria-label="Resize chat list" title="Drag to resize; double-click to reset" onDoubleClick={() => chatSidebarRef.current?.resize(chatDefaultSize)} className="w-1 bg-sidebar-border after:w-3 hover:bg-primary/60 data-[resize-handle-active]:bg-primary" />
+          <ResizableHandle
+            withHandle
+            aria-label="Resize chat list"
+            title="Drag to resize; double-click to reset"
+            onDoubleClick={() => chatSidebarRef.current?.resize(chatDefaultSize)}
+            className="w-1 bg-sidebar-border after:w-3 hover:bg-primary/60 data-[resize-handle-active]:bg-primary"
+          />
           <ResizablePanel id="chat-content" order={2} minSize={100 - chatMaxSize}>
             {page}
           </ResizablePanel>
@@ -323,6 +343,10 @@ export function AppShell() {
             ) : activeRail?.id === 'projects' ? (
               <Suspense fallback={null}>
                 <ProjectsSidebar onNavigate={() => setMobileNavOpen(false)} />
+              </Suspense>
+            ) : activeRail?.id === 'drive' ? (
+              <Suspense fallback={null}>
+                <DriveSidebar onNavigate={() => setMobileNavOpen(false)} />
               </Suspense>
             ) : (
               <SidebarLinks sections={sections} onNavigate={() => setMobileNavOpen(false)} />
@@ -354,6 +378,10 @@ export function AppShell() {
           );
         })}
       </nav>
+
+      <Suspense fallback={null}>
+        <UploadTray />
+      </Suspense>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
